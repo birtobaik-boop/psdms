@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PSDMS – Pramuka Siap di Mana Saja</title>
+<meta name="claude:search" content="Purwarupa aplikasi ojek dan kurir PSDMS untuk Pramuka. Pengguna memesan layanan, driver menerima pesanan, admin memverifikasi driver dan mengatur tarif. Tampilan cokelat dan kuning emas; data tersimpan di perangkat ini.">
+<style>
+:root{--bg:#fff;--fg:#2e1d10;--card:#f7f0e4;--line:#d9c7a8;--brown:#5b3716;--gold:#f2b705;--green:#2f6b3a;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b130c;--fg:#f5ead8;--card:#2a1e13;--line:#594329;--green:#7fc08a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1b130c;--fg:#f5ead8;--card:#2a1e13;--line:#594329;--green:#7fc08a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--brown);color:#fff;padding:20px 16px;border-bottom:6px solid var(--gold)}h1{margin:0;font-size:1.5rem;line-height:1.2}header p{margin:6px 0 0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px}main{max-width:640px;margin:auto;padding:0 16px 32px}
+button,input,select,.btn{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block}.p{background:var(--gold);color:#2e1d10;border-color:var(--gold);font-weight:700}
+nav button{white-space:nowrap}label{display:block;margin:10px 0}label input,label select{display:block;width:100%;margin-top:2px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{background:var(--card);border-left:4px solid var(--green);padding:12px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+</style></head><body>
+<header><h1>Pramuka Siap di Mana Saja</h1><p>Siap Antar, Siap Membantu, Siap di Mana Saja.</p></header>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const W=["Kota Ternate","Kota Tidore Kepulauan","Halmahera Barat","Halmahera Tengah","Halmahera Timur","Halmahera Selatan","Halmahera Utara","Kepulauan Sula","Pulau Morotai","Pulau Taliabu"];
+const L=["Ojek antar-jemput","Antar dokumen dan surat","Antar perlengkapan kemah","Antar seragam dan atribut","Antar paket dan barang","Antar makanan dan minuman","Jasa belanja","Jasa titip barang","Kirim perlengkapan organisasi"];
+const S=["Menunggu driver","Driver ditemukan","Driver menuju lokasi","Pesanan sedang diproses","Dalam perjalanan","Menunggu konfirmasi pelanggan","Pesanan selesai"];
+let D={orders:[],drivers:[],rates:{},wa:""};
+try{D=JSON.parse(localStorage.psdms)||D}catch(e){}
+let tab="Beranda",svc=L[0],area="",msg="";
+const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
+const e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rp=n=>n==null?"Tarif belum diatur admin":"Rp"+n.toLocaleString("id-ID");
+const opt=(a,s)=>a.map(x=>`<option ${x===s?"selected":""}>${x}</option>`).join("");
+const inp=(i,l,t="text",x="")=>`<label>${l}<input id="${i}" type="${t}" ${x}></label>`;
+const sel=(i,l,a,s)=>`<label>${l}<select id="${i}">${opt(a,s)}</select></label>`;
+const btn=(t,f,c="")=>`<button class="${c}" onclick="${f}">${t}</button>`;
+function save(){try{localStorage.psdms=JSON.stringify(D)}catch(x){}render()}
+function go(t){tab=t;msg="";render()}
+function price(w,l,km){const r=D.rates[w+"|"+l];return r?Math.max(r.min,Math.round(r.km*km)+r.add):null}
+function est(){const k=+v("km");$("est").textContent=k>0?rp(price(v("w"),v("l"),k)):"Isi jarak untuk melihat estimasi"}
+function order(){
+ if(!v("nama")||!v("hp")||!v("dari")||!v("ke")||!(+v("km")>0))return alertBox("Lengkapi nama, nomor HP, kedua lokasi, dan jarak.");
+ D.orders.unshift({id:Date.now(),w:v("w"),l:v("l"),nama:v("nama"),hp:v("hp"),dari:v("dari"),ke:v("ke"),bayar:v("bayar"),harga:price(v("w"),v("l"),+v("km")),s:0});tab="Pesanan";save()}
+function alertBox(t){$("msg").textContent=t}
+function gps(){if(!navigator.geolocation)return alertBox("GPS tidak tersedia.");navigator.geolocation.getCurrentPosition(p=>$("dari").value=p.coords.latitude.toFixed(5)+","+p.coords.longitude.toFixed(5),()=>alertBox("Lokasi tidak bisa diambil. Ketik alamat secara manual."))}
+function reg(){
+ if(!v("dn")||!v("dh")||!v("dk")||!$("sim").checked)return alertBox("Lengkapi data dan centang pernyataan SIM.");
+ D.drivers.push({nama:v("dn"),hp:v("dh"),kend:v("dk"),w:v("dw"),ok:false,on:false});save()}
+function drv(i,k){D.drivers[i][k]=!D.drivers[i][k];save()}
+function take(id,i){const o=D.orders.find(o=>o.id===id);o.drv=i;o.s=1;save()}
+function next(id){D.orders.find(o=>o.id===id).s++;save()}
+function cancel(id){D.orders.find(o=>o.id===id).s=-1;save()}
+function rate(id,n){D.orders.find(o=>o.id===id).r=+n;save()}
+function setRate(){const a=v("min"),b=v("pkm"),c=v("add")||0;if(!a||!b)return alertBox("Isi tarif minimum dan tarif per km.");D.rates[v("rw")+"|"+v("rl")]={min:+a,km:+b,add:+c};save();alertBox("Tarif disimpan.")}
+function card(o,role){const d=D.drivers[o.drv];
+ let a="";
+ if(role==="p"){if(o.s===0)a=btn("Batalkan",`cancel(${o.id})`);if(o.s===5)a=btn("Konfirmasi selesai",`next(${o.id})`,"p");if(o.s===6)a=`<label>Rating<select onchange="rate(${o.id},this.value)"><option value="">Pilih</option>${[1,2,3,4,5].map(n=>`<option ${o.r===n?"selected":""}>${n}</option>`).join("")}</select></label>`}
+ if(role==="d"&&o.s>0&&o.s<5)a=btn("Lanjut: "+S[o.s+1],`next(${o.id})`,"p")+` <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o.dari)}&destination=${encodeURIComponent(o.ke)}">Buka navigasi</a>`;
+ return `<div class="c"><b>${e(o.l)}</b><br>${e(o.dari)} ke ${e(o.ke)}<br>${e(o.w)}, ${rp(o.harga)}, ${e(o.bayar)}<br>${e(o.nama)} (${e(o.hp)})${d?"<br>Driver: "+e(d.nama)+", "+e(d.kend):""}<br><b>${o.s<0?"Pesanan dibatalkan":S[o.s]}</b><br>${a}</div>`}
+const none=t=>`<p>${t}</p>`;
+const V={
+Beranda:()=>`<div class="g">${[["Pesan Ojek",0],["Antar Dokumen",1],["Antar Paket",4],["Antar Makanan",5],["Jasa Belanja",6]].map(([t,i])=>btn(t,`svc=L[${i}];go('Pesan')`,"p")).join("")}${btn("Lacak Pesanan","go('Pesanan')")}${D.wa?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${D.wa}">Hubungi Admin</a>`:btn("Hubungi Admin","alertBox('Nomor WhatsApp admin belum diatur di menu Admin.')")}</div>`,
+Pesan:()=>sel("l","Layanan",L,svc)+sel("w","Wilayah",W)+inp("nama","Nama")+inp("hp","Nomor HP","tel")+inp("dari","Lokasi jemput (alamat dan kecamatan)")+btn("Pakai lokasi saya","gps()")+inp("ke","Lokasi tujuan (alamat dan kecamatan)")+inp("km","Perkiraan jarak (km)","number",'min="0" step="0.1" oninput="est()"')+sel("bayar","Pembayaran",["Tunai","Transfer bank"])+`<p><b id="est">Isi jarak untuk melihat estimasi</b></p>`+btn("Konfirmasi pesanan","order()","p"),
+Pesanan:()=>D.orders.map(o=>card(o,"p")).join("")||none("Belum ada pesanan. Buat lewat menu Pesan."),
+Driver:()=>`<h2>Daftar driver</h2>${inp("dn","Nama")}${inp("dh","Nomor HP","tel")}${inp("dk","Kendaraan dan pelat")}${sel("dw","Wilayah",W)}<p><input type="checkbox" id="sim"> Saya sudah dewasa dan punya SIM C yang berlaku</p>${btn("Kirim pendaftaran","reg()","p")}`+D.drivers.map((d,i)=>{const mine=D.orders.filter(o=>o.drv===i),open=D.orders.filter(o=>o.s===0&&o.w===d.w);return `<h3>${e(d.nama)}</h3>${d.ok?btn(d.on?"Online (ketuk untuk offline)":"Offline (ketuk untuk online)",`drv(${i},'on')`):none("Menunggu verifikasi admin.")}<p>Pendapatan: ${rp(mine.reduce((t,o)=>t+(o.s===6?o.harga||0:0),0))}</p>${d.on&&d.ok?open.map(o=>card(o)+btn("Terima pesanan",`take(${o.id},${i})`,"p")).join(""):""}${mine.map(o=>card(o,"d")).join("")}`}).join(""),
+Admin:()=>{const os=D.orders.filter(o=>!area||o.w===area);return `<label>Lihat sebagai<select onchange="area=this.value;render()"><option value="">Kwarda (semua wilayah)</option>${W.map(w=>`<option value="${w}" ${w===area?"selected":""}>Kwarcab ${w}</option>`).join("")}</select></label>
+<div class="c">Pesanan: ${os.length}<br>Selesai: ${os.filter(o=>o.s===6).length}<br>Nilai transaksi selesai: ${rp(os.reduce((t,o)=>t+(o.s===6?o.harga||0:0),0))}</div>
+<h2>Driver</h2>${D.drivers.map((d,i)=>!area||d.w===area?`<div class="c">${e(d.nama)}, ${e(d.hp)}<br>${e(d.w)}<br>${btn(d.ok?"Nonaktifkan":"Verifikasi",`drv(${i},'ok')`)}</div>`:"").join("")||none("Belum ada driver.")}
+<h2>Tarif</h2>${sel("rw","Wilayah",area?[area]:W)}${sel("rl","Layanan",L)}${inp("min","Tarif minimum (Rp)","number")}${inp("pkm","Per km (Rp)","number")}${inp("add","Biaya tambahan (Rp)","number")}${btn("Simpan tarif","setRate()","p")}
+${area?"":inp("wa","WhatsApp admin (awali 62)","tel",`value="${e(D.wa)}"`)+btn("Simpan nomor","D.wa=v('wa').replace(/\\D/g,'');save()")}<h2>Semua pesanan</h2>${os.map(o=>card(o)).join("")||none("Belum ada pesanan.")}`}};
+function render(){$("nav").innerHTML=Object.keys(V).map(t=>btn(t,`go('${t}')`,t===tab?"p":"")).join("");$("app").innerHTML=`<p id="msg" role="status">${msg}</p>`+V[tab]()}
+render();
+</script></body></html>
